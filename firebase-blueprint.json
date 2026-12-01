@@ -1,0 +1,303 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public non-PII profile information for an authenticated GridCredit operator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Operator display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Owner-only PII profile record for an authenticated GridCredit operator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Operator display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "GarageVehicleRecord": {
+      "title": "GarageVehicleRecord",
+      "description": "Persisted EV in a user's GridCredit garage with auto-detected charging specifications.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Vehicle document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plate": {
+          "type": "string",
+          "description": "Registration plate identifier.",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "owner": {
+          "type": "string",
+          "description": "Display owner/bay label.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "isUserOwned": {
+          "type": "boolean",
+          "description": "True if this vehicle belongs to the operator's personal garage."
+        },
+        "modelQuery": {
+          "type": "string",
+          "description": "Original or matched model query string.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "brand": {
+          "type": "string",
+          "description": "Detected EV manufacturer.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "model": {
+          "type": "string",
+          "description": "Detected EV model name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "description": "Detected vehicle body category.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "batteryKwh": {
+          "type": "number",
+          "description": "Usable battery pack capacity in kWh."
+        },
+        "maxAcKw": {
+          "type": "number",
+          "description": "Onboard AC charger limit in kW."
+        },
+        "phasesSupported": {
+          "type": "number",
+          "description": "Supported AC phases (1 or 3)."
+        },
+        "connector": {
+          "type": "string",
+          "description": "Connector standard.",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "needKwh": {
+          "type": "number",
+          "description": "Target energy demand in kWh."
+        },
+        "deliveredKwh": {
+          "type": "number",
+          "description": "Energy delivered so far in kWh."
+        },
+        "deadlineTick": {
+          "type": "number",
+          "description": "Departure deadline tick index."
+        },
+        "deadlineLabel": {
+          "type": "string",
+          "description": "Formatted departure time HH:MM.",
+          "minLength": 4,
+          "maxLength": 16
+        },
+        "arrivalTick": {
+          "type": "number",
+          "description": "Arrival tick index."
+        },
+        "pluggedIn": {
+          "type": "boolean",
+          "description": "Whether the charger cable is connected."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "plate",
+        "owner",
+        "isUserOwned",
+        "modelQuery",
+        "brand",
+        "model",
+        "category",
+        "batteryKwh",
+        "maxAcKw",
+        "phasesSupported",
+        "connector",
+        "needKwh",
+        "deliveredKwh",
+        "deadlineTick",
+        "deadlineLabel",
+        "arrivalTick",
+        "pluggedIn",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CertificateSummary": {
+      "title": "CertificateSummary",
+      "description": "Immutable SHA-256 allocation certificate proof saved by the garage operator.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Certificate ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tickIndex": {
+          "type": "number",
+          "description": "15-minute simulation tick index."
+        },
+        "timeLabel": {
+          "type": "string",
+          "description": "Time slot label.",
+          "minLength": 4,
+          "maxLength": 16
+        },
+        "allocatedEvKw": {
+          "type": "number",
+          "description": "Total EV power allocated during tick."
+        },
+        "headroomKw": {
+          "type": "number",
+          "description": "Remaining site headroom during tick."
+        },
+        "inputDigest": {
+          "type": "string",
+          "description": "SHA-256 hex digest of canonical inputs.",
+          "minLength": 16,
+          "maxLength": 128
+        },
+        "outputDigest": {
+          "type": "string",
+          "description": "SHA-256 hex digest of canonical outputs.",
+          "minLength": 16,
+          "maxLength": 128
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Verification status at save time."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "tickIndex",
+        "timeLabel",
+        "allocatedEvKw",
+        "headroomKw",
+        "inputDigest",
+        "outputDigest",
+        "verified",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/public/info": {
+      "schema": {
+        "$ref": "#/entities/UserPublicProfile"
+      },
+      "description": "Non-PII public profile document for an operator."
+    },
+    "/users/{userId}/private/profile": {
+      "schema": {
+        "$ref": "#/entities/UserPrivateProfile"
+      },
+      "description": "Private PII profile document accessible only to the owning user."
+    },
+    "/users/{userId}/vehicles/{vehicleId}": {
+      "schema": {
+        "$ref": "#/entities/GarageVehicleRecord"
+      },
+      "description": "Saved EV garage vehicles owned by the authenticated operator."
+    },
+    "/users/{userId}/certificates/{certId}": {
+      "schema": {
+        "$ref": "#/entities/CertificateSummary"
+      },
+      "description": "Saved SHA-256 allocation proof summaries for the authenticated operator."
+    }
+  }
+}

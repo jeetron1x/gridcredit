@@ -1,0 +1,71 @@
+@import "tailwindcss";
+@import "@designcodeio/threeui/style.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  html,
+  body {
+    background-color: #030305;
+    color: #f7f7f8;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.shader-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.violet-rim-arc {
+  background: radial-gradient(
+    75% 55% at 50% -18%,
+    rgba(160, 32, 255, 0.42) 0%,
+    rgba(147, 18, 255, 0.22) 38%,
+    rgba(122, 28, 248, 0.06) 64%,
+    transparent 82%
+  );
+}
+
+.violet-horizon-line {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(147, 18, 255, 0.25) 18%,
+    rgba(192, 132, 252, 0.92) 50%,
+    rgba(147, 18, 255, 0.25) 82%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

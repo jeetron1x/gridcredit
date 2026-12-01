@@ -1,0 +1,230 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGarageVehicle(data, userId, vehicleId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'plate', 'owner', 'isUserOwned', 'modelQuery',
+          'brand', 'model', 'category', 'batteryKwh', 'maxAcKw',
+          'phasesSupported', 'connector', 'needKwh', 'deliveredKwh',
+          'deadlineTick', 'deadlineLabel', 'arrivalTick', 'pluggedIn',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'plate', 'owner', 'isUserOwned', 'modelQuery',
+          'brand', 'model', 'category', 'batteryKwh', 'maxAcKw',
+          'phasesSupported', 'connector', 'needKwh', 'deliveredKwh',
+          'deadlineTick', 'deadlineLabel', 'arrivalTick', 'pluggedIn',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == vehicleId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.plate is string && data.plate.size() >= 2 && data.plate.size() <= 24
+        && data.owner is string && data.owner.size() >= 1 && data.owner.size() <= 64
+        && data.isUserOwned is bool
+        && data.modelQuery is string && data.modelQuery.size() >= 1 && data.modelQuery.size() <= 100
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 64
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 80
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.batteryKwh is number && data.batteryKwh >= 5 && data.batteryKwh <= 250
+        && data.maxAcKw is number && data.maxAcKw >= 1 && data.maxAcKw <= 50
+        && data.phasesSupported is number && (data.phasesSupported == 1 || data.phasesSupported == 3)
+        && data.connector is string && data.connector.size() >= 2 && data.connector.size() <= 32
+        && data.needKwh is number && data.needKwh >= 1 && data.needKwh <= 250
+        && data.deliveredKwh is number && data.deliveredKwh >= 0 && data.deliveredKwh <= 250
+        && data.deadlineTick is number && data.deadlineTick >= 0 && data.deadlineTick <= 1000
+        && data.deadlineLabel is string && data.deadlineLabel.size() >= 4 && data.deadlineLabel.size() <= 16
+        && data.arrivalTick is number && data.arrivalTick >= 0 && data.arrivalTick <= 1000
+        && data.pluggedIn is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCertificateSummary(data, userId, certId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'tickIndex', 'timeLabel', 'allocatedEvKw',
+          'headroomKw', 'inputDigest', 'outputDigest', 'verified', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'tickIndex', 'timeLabel', 'allocatedEvKw',
+          'headroomKw', 'inputDigest', 'outputDigest', 'verified', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == certId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.tickIndex is number && data.tickIndex >= 0 && data.tickIndex <= 10000
+        && data.timeLabel is string && data.timeLabel.size() >= 4 && data.timeLabel.size() <= 16
+        && data.allocatedEvKw is number && data.allocatedEvKw >= 0 && data.allocatedEvKw <= 100
+        && data.headroomKw is number && data.headroomKw >= 0 && data.headroomKw <= 100
+        && data.inputDigest is string && data.inputDigest.size() >= 16 && data.inputDigest.size() <= 128
+        && data.outputDigest is string && data.outputDigest.size() >= 16 && data.outputDigest.size() <= 128
+        && data.verified is bool
+        && data.createdAt is timestamp;
+    }
+
+    // Non-PII public profile document
+    match /users/{userId}/public/info {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Owner-only PII profile document
+    match /users/{userId}/private/profile {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPrivateProfile(incoming(), userId)
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPrivateProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().email == request.auth.token.email
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // User's persisted EV garage vehicles
+    match /users/{userId}/vehicles/{vehicleId} {
+      allow get: if isValidId(userId) && isValidId(vehicleId)
+        && isOwner(userId)
+        && resource.data.ownerId == request.auth.uid;
+
+      allow list: if isOwner(userId)
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) && isValidId(vehicleId)
+        && isVerifiedOwner(userId)
+        && isValidGarageVehicle(incoming(), userId, vehicleId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(userId)/private/profile);
+
+      allow update: if isValidId(userId) && isValidId(vehicleId)
+        && isVerifiedOwner(userId)
+        && isValidGarageVehicle(incoming(), userId, vehicleId)
+        && existing().ownerId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Toggle charger plug state
+          incoming().diff(existing()).affectedKeys().hasOnly(['pluggedIn', 'updatedAt']) ||
+          // Action: Adjust target demand or departure window
+          incoming().diff(existing()).affectedKeys().hasOnly(['needKwh', 'deadlineTick', 'deadlineLabel', 'updatedAt']) ||
+          // Action: Record energy delivery progress
+          incoming().diff(existing()).affectedKeys().hasOnly(['deliveredKwh', 'updatedAt']) ||
+          // Action: Full state sync from simulation tick
+          incoming().diff(existing()).affectedKeys().hasOnly(['pluggedIn', 'needKwh', 'deliveredKwh', 'deadlineTick', 'deadlineLabel', 'updatedAt'])
+        );
+
+      allow delete: if isValidId(userId) && isValidId(vehicleId)
+        && isVerifiedOwner(userId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Immutable SHA-256 certificate summaries saved by user
+    match /users/{userId}/certificates/{certId} {
+      allow get: if isValidId(userId) && isValidId(certId)
+        && isOwner(userId)
+        && resource.data.ownerId == request.auth.uid;
+
+      allow list: if isOwner(userId)
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) && isValidId(certId)
+        && isVerifiedOwner(userId)
+        && isValidCertificateSummary(incoming(), userId, certId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/users/$(userId)/private/profile);
+
+      allow update: if false;
+
+      allow delete: if isValidId(userId) && isValidId(certId)
+        && isVerifiedOwner(userId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

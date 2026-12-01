@@ -1,0 +1,6 @@
+{
+  "name": "GridCredit — Certified EV Garage Load Allocator",
+  "description": "Interactive EV garage capacity allocator, 3-phase load balancer, and SHA-256 verified charging certificate studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
