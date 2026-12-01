@@ -20,6 +20,7 @@ import {
 } from '../src/engine/allocator';
 import { createInitialGarage, detectEvModel, formatTickToTime } from '../src/engine/evDatabase';
 import type {
+  ArchivedProofSummary,
   CertificatePayload,
   DayAudit,
   DayCertificate,
@@ -28,6 +29,8 @@ import type {
   GridStateResponse,
   LedgerMetrics,
   MeteringSample,
+  OperatorRole,
+  OperatorSession,
   SiteConfigDto,
   TickHistoryPoint,
 } from '../src/engine/types';
@@ -51,6 +54,7 @@ interface PersistedStore {
   peakUncontrolledKw: number;
   history: TickHistoryPoint[];
   certificates: [string, CertificatePayload][];
+  archivedProofs?: ArchivedProofSummary[];
   lastState: GridStateResponse | null;
   meteringSeen: string[];
   lastMetering: MeteringSample | null;
@@ -280,6 +284,7 @@ export class GridCreditController extends DurableObject<Env> {
       peakUncontrolledKw: 0,
       history: [],
       certificates: [],
+      archivedProofs: [],
       lastState: null,
       meteringSeen: [],
       lastMetering: null,
@@ -376,6 +381,63 @@ export class GridCreditController extends DurableObject<Env> {
 
       if (method === 'POST' && pathname === '/api/day/verify') {
         return { status: 200, body: checkDayCert(body) };
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/login') {
+        const rawName = typeof body.displayName === 'string' ? body.displayName.trim() : '';
+        const rawHandle = typeof body.handle === 'string' ? body.handle.trim() : '';
+        const rawEmail = typeof body.email === 'string' ? body.email.trim() : '';
+        const rawRole = typeof body.role === 'string' ? body.role.trim().toLowerCase() : 'operator';
+        const role: OperatorRole = OPERATOR_ROLES.has(rawRole) ? (rawRole as OperatorRole) : 'operator';
+        const displayName = rawName.slice(0, 64) || 'GridCredit Operator';
+        const cleanHandle =
+          rawHandle.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) ||
+          displayName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) ||
+          'operator';
+        const session: OperatorSession = {
+          id: `op_${crypto.randomUUID().slice(0, 8)}`,
+          displayName,
+          handle: cleanHandle,
+          email: rawEmail.slice(0, 120) || `${cleanHandle}@gridcredit.local`,
+          role,
+          signedInAt: new Date().toISOString(),
+        };
+        return { status: 200, body: { session } };
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/logout') {
+        return { status: 200, body: { ok: true } };
+      }
+
+      if (method === 'GET' && pathname === '/api/proofs') {
+        return { status: 200, body: { proofs: store.archivedProofs ?? [] } };
+      }
+
+      if (method === 'POST' && pathname === '/api/proofs/save') {
+        const cert = body.certificate as CertificatePayload | undefined;
+        if (!cert || typeof cert !== 'object' || typeof cert.id !== 'string') {
+          return { status: 400, body: { error: 'INVALID_CERT', message: 'Certificate payload required' } };
+        }
+        const savedBy = typeof body.savedBy === 'string' && body.savedBy.trim() ? body.savedBy.trim().slice(0, 64) : 'Operator';
+        const existing = store.archivedProofs ?? [];
+        if (existing.some((p) => p.id === cert.id)) {
+          return { status: 200, body: { proofs: existing, saved: false } };
+        }
+        const summary: ArchivedProofSummary = {
+          id: cert.id,
+          tickIndex: cert.tickIndex,
+          timeLabel: cert.timeLabel,
+          allocatedEvKw: cert.arithmetic.allocatedEvKw,
+          headroomKw: cert.arithmetic.postAllocationHeadroomKw,
+          inputDigest: cert.inputDigest,
+          outputDigest: cert.outputDigest,
+          verified: cert.verified,
+          savedBy,
+          savedAt: new Date().toISOString(),
+        };
+        store.archivedProofs = [summary, ...existing].slice(0, 32);
+        await this.persist(store);
+        return { status: 200, body: { proofs: store.archivedProofs, saved: true } };
       }
 
       if (method === 'POST' && pathname === '/api/config') {

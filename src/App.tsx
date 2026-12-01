@@ -19,6 +19,7 @@ import { useFirebase } from './components/FirebaseContext';
 import { GarageManager } from './components/GarageManager';
 import { LoadChart } from './components/LoadChart';
 import { PhaseBalancePanel } from './components/PhaseBalancePanel';
+import { SignInModal } from './components/SignInModal';
 import { SiteConfigModal } from './components/SiteConfigModal';
 import BlurText from './components/reactbits/BlurText';
 import ClickSpark from './components/reactbits/ClickSpark';
@@ -45,18 +46,22 @@ export default function App() {
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [emergencyModalOpen, setEmergencyModalOpen] = useState(false);
   const [configModalOpen, setConfigModalOpen] = useState(false);
+  const [signInModalOpen, setSignInModalOpen] = useState(false);
   const replayTimerRef = useRef<number | null>(null);
   const meterSeqRef = useRef(1);
   const syncedUidRef = useRef<string | null>(null);
 
   const {
     user,
+    activeIdentity,
     signingIn,
     authError,
     cloudVehicles,
     cloudCertificates,
     signInWithGoogle,
+    signInOperator,
     signOutUser,
+    clearAuthError,
     syncSeedGarage,
     persistAddedVehicle,
     persistUpdatedVehicle,
@@ -412,10 +417,13 @@ export default function App() {
             </nav>
 
             <div className="flex items-center gap-2 shrink-0">
-              {user ? (
+              {activeIdentity ? (
                 <div className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] pl-3 pr-1.5 py-1">
                   <span className="max-w-[120px] truncate text-xs font-medium text-[#e9d5ff]">
-                    {user.displayName || user.email?.split('@')[0] || 'Operator'}
+                    {activeIdentity.displayName}
+                  </span>
+                  <span className="hidden rounded-full bg-[#9312ff]/25 px-2 py-0.5 font-mono text-[10px] text-[#d8b4fe] sm:inline">
+                    {activeIdentity.role}
                   </span>
                   <button
                     type="button"
@@ -430,7 +438,10 @@ export default function App() {
               ) : (
                 <button
                   type="button"
-                  onClick={signInWithGoogle}
+                  onClick={() => {
+                    clearAuthError();
+                    setSignInModalOpen(true);
+                  }}
                   disabled={signingIn}
                   className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-[#f7f7f8] whitespace-nowrap shrink-0 transition-colors hover:border-[#a020ff]/60 hover:bg-white/10 disabled:opacity-50"
                 >
@@ -754,7 +765,7 @@ export default function App() {
                     availableCertIds={certIds}
                     dayAudit={dayAudit}
                     onSelectCertId={handleSelectCertId}
-                    canSaveToCloud={Boolean(user)}
+                    canSaveToCloud={Boolean(activeIdentity)}
                     cloudCertificates={cloudCertificates}
                     onSaveToCloud={persistCertificate}
                   />
@@ -774,6 +785,7 @@ export default function App() {
         <EmergencyProtocolModal
           emergency={state.emergency}
           currentInterval={state.regime.interval}
+          defaultOperatorId={activeIdentity?.handle ?? 'ronit'}
           onRise={handleRiseEmergency}
           onStop={handleStopEmergency}
           onClose={() => setEmergencyModalOpen(false)}
@@ -787,6 +799,16 @@ export default function App() {
           onSave={handleUpdateConfig}
           onReset={handleReset}
           onClose={() => setConfigModalOpen(false)}
+        />
+      )}
+
+      {signInModalOpen && (
+        <SignInModal
+          signingIn={signingIn}
+          authError={authError}
+          onOperatorSignIn={signInOperator}
+          onGoogleSignIn={signInWithGoogle}
+          onClose={() => setSignInModalOpen(false)}
         />
       )}
     </ClickSpark>

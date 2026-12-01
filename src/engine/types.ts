@@ -164,6 +164,30 @@ export interface MeteringSample {
   totalKw: number;
 }
 
+export type OperatorRole = 'operator' | 'warden' | 'admin';
+
+export interface OperatorSession {
+  id: string;
+  displayName: string;
+  handle: string;
+  email: string;
+  role: OperatorRole;
+  signedInAt: string;
+}
+
+export interface ArchivedProofSummary {
+  id: string;
+  tickIndex: number;
+  timeLabel: string;
+  allocatedEvKw: number;
+  headroomKw: number;
+  inputDigest: string;
+  outputDigest: string;
+  verified: boolean;
+  savedBy: string;
+  savedAt: string;
+}
+
 export interface SiteConfigDto {
   cap: number;
   res: number;

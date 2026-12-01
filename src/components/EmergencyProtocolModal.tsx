@@ -20,6 +20,7 @@ function intervalClock(ix: number): string {
 interface EmergencyProtocolModalProps {
   emergency: EmergencyState;
   currentInterval: number;
+  defaultOperatorId?: string;
   onRise: (payload: { kind: EmergencyKind; by: string; why: string }) => Promise<void>;
   onStop: (payload: {
     kind: EmergencyKind;
@@ -33,6 +34,7 @@ interface EmergencyProtocolModalProps {
 export function EmergencyProtocolModal({
   emergency,
   currentInterval,
+  defaultOperatorId = 'ronit',
   onRise,
   onStop,
   onClose,
@@ -40,7 +42,7 @@ export function EmergencyProtocolModal({
   const live = emergency.status === 'live';
   const lastRise = [...emergency.events].reverse().find((e) => e.k === 'rise');
   const [kind, setKind] = useState<EmergencyKind>(lastRise?.kind ?? 'grid');
-  const [by, setBy] = useState('ronit');
+  const [by, setBy] = useState(defaultOperatorId);
   const [why, setWhy] = useState(
     live ? 'fault cleared by warden' : 'feeder trip in B-wing',
   );
