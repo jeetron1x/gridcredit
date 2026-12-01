@@ -32,15 +32,6 @@ import type {
   TickHistoryPoint,
 } from '../src/engine/types';
 
-interface AssetsFetcher {
-  fetch(input: Request | string): Promise<Response>;
-}
-
-interface WorkerEnv {
-  ASSETS: AssetsFetcher;
-  GRIDCREDIT_DO: DurableObjectNamespace<GridCreditController>;
-}
-
 const OPERATOR_ROLES = new Set(['operator', 'warden', 'admin']);
 const UNCONTROLLED_ROHAN_PEAK_KW = 53;
 const STORAGE_KEY = 'gridcredit_store_v1';
@@ -99,7 +90,7 @@ function extractErrorCode(err: unknown): string {
   return 'SERVER_ERR';
 }
 
-export class GridCreditController extends DurableObject<WorkerEnv> {
+export class GridCreditController extends DurableObject<Env> {
   private store: PersistedStore | null = null;
   private initPromise: Promise<void> | null = null;
 
@@ -301,7 +292,7 @@ export class GridCreditController extends DurableObject<WorkerEnv> {
     return store;
   }
 
-  async dispatchApi(
+  private async dispatchApiInner(
     method: string,
     pathname: string,
     bodyText: string | null,
@@ -607,10 +598,20 @@ export class GridCreditController extends DurableObject<WorkerEnv> {
       return { status: errorStatus(code), body: { error: code, message: code } };
     }
   }
+
+  async dispatchApi(
+    method: string,
+    pathname: string,
+    bodyText: string | null,
+    operatorRole: string | null,
+  ): Promise<{ status: number; bodyJson: string }> {
+    const res = await this.dispatchApiInner(method, pathname, bodyText, operatorRole);
+    return { status: res.status, bodyJson: JSON.stringify(res.body) };
+  }
 }
 
 export default {
-  async fetch(request: Request, env: WorkerEnv): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
       if (request.method === 'OPTIONS') {
@@ -639,7 +640,7 @@ export default {
         }),
       );
 
-      return new Response(JSON.stringify(result.body), {
+      return new Response(result.bodyJson, {
         status: result.status,
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
@@ -651,4 +652,4 @@ export default {
 
     return env.ASSETS.fetch(request);
   },
-};
+} satisfies ExportedHandler<Env>;

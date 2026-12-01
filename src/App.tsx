@@ -116,8 +116,8 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ vehicles: cloudVehicles }),
       })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((next: GridStateResponse | null) => {
+        .then((res) => (res.ok ? (res.json() as Promise<GridStateResponse>) : null))
+        .then((next) => {
           if (next) {
             setState(next);
             setSelectedCert(next.lastCert);
@@ -231,10 +231,10 @@ export default function App() {
       body: JSON.stringify(payload),
     });
     if (res.ok) {
-      const json = await res.json();
+      const json = (await res.json()) as { added?: { id?: string }; state: GridStateResponse };
       applyNextState(json.state);
       if (user && json.added) {
-        void persistAddedVehicle(json.added).catch((err) => {
+        void persistAddedVehicle(json.added as Parameters<typeof persistAddedVehicle>[0]).catch((err) => {
           setErrorBanner('Saved locally, but cloud sync could not complete.');
           console.warn('Cloud add vehicle error:', err);
         });
@@ -291,11 +291,11 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const data = await res.json();
+    const data = (await res.json()) as GridStateResponse & { message?: string; error?: string };
     if (!res.ok) {
       throw new Error(data.message || data.error || `HTTP ${res.status}`);
     }
-    applyNextState(data as GridStateResponse);
+    applyNextState(data);
   };
 
   const handleStopEmergency = async (payload: {
@@ -317,11 +317,11 @@ export default function App() {
         why: payload.why,
       }),
     });
-    const data = await res.json();
+    const data = (await res.json()) as GridStateResponse & { message?: string; error?: string };
     if (!res.ok) {
       throw new Error(data.message || data.error || `HTTP ${res.status}`);
     }
-    applyNextState(data as GridStateResponse);
+    applyNextState(data);
   };
 
   const handleUpdateConfig = async (
@@ -332,11 +332,11 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(nextCfg),
     });
-    const data = await res.json();
+    const data = (await res.json()) as GridStateResponse & { message?: string; error?: string };
     if (!res.ok) {
       throw new Error(data.message || data.error || `HTTP ${res.status}`);
     }
-    applyNextState(data as GridStateResponse);
+    applyNextState(data);
   };
 
   const handleSelectCertId = async (certId: string) => {

@@ -9,6 +9,8 @@
     "start:dev": "tsx server.ts",
     "build": "tsc --noEmit && vite build && esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/server.js && esbuild worker/index.ts --bundle --platform=neutral --main-fields=module,main --format=esm --external:cloudflare:workers --external:node:crypto --outfile=dist-worker/worker.js",
     "build:worker": "esbuild worker/index.ts --bundle --platform=neutral --main-fields=module,main --format=esm --external:cloudflare:workers --external:node:crypto --outfile=dist-worker/worker.js",
+    "deploy": "npm run build && wrangler deploy",
+    "cf-typegen": "wrangler types",
     "preview": "vite preview",
     "clean": "rm -rf dist dist-server dist-worker server.js",
     "lint": "tsc --noEmit",
@@ -44,6 +46,7 @@
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.28.0",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "^4.169.1"
   }
 }
